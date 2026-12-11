@@ -68,14 +68,14 @@ jobs:
       - name: Prepare artifact
         run: |
           mkdir -p output
-          cp app/build/outputs/apk/debug/app-debug.apk output/Media-Downloader-Mobile-0.1.0-arm64.apk
+          cp app/build/outputs/apk/debug/app-debug.apk output/Media-Downloader-Mobile-0.6.0-arm64.apk
           cd output
           sha256sum *.apk > SHA256SUMS.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Media-Downloader-Mobile-0.1.0-arm64
+          name: Media-Downloader-Mobile-0.6.0-arm64
           path: output/
           if-no-files-found: error
           retention-days: 30
