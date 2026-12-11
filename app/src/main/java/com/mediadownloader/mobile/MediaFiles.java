@@ -13,6 +13,6 @@ final class MediaFiles {
     }
     static void export(Context c,File f)throws Exception{
         String name=f.getName();String ext=name.substring(name.lastIndexOf('.')+1).toLowerCase(java.util.Locale.ROOT);String mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);if(mime==null)mime="application/octet-stream";
-        save(c,name,mime,"Videos",out->{try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}});
+        save(c,name,mime,Rules.imageFile(name)?"Images":"Videos",out->{try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}});
     }
 }

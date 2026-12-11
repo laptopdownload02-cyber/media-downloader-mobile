@@ -12,6 +12,7 @@ final class Resolver {
     static final String UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
     record Result(String url, String title, String referer) {}
     record Body(String url, String text) {}
+    static class Offline extends IOException { Offline(String message) { super(message); } }
     static class Denied extends IOException { Denied(int code) { super("Server access refused / rate limited (HTTP " + code + ")"); } }
     static Body get(String url,String referer,JSONObject post,int max) throws Exception {
         String current=Rules.url(url);
@@ -51,7 +52,7 @@ final class Resolver {
                 JSONObject d=root.optJSONObject("data"); if(d!=null)data=d.optJSONObject("getLivestream");
             } catch(Denied e){throw e;} catch(Exception ignored){}
             if(data!=null) {
-                String status=data.optString("status",""); if(!status.isEmpty()&&!status.equalsIgnoreCase("LIVE")&&!status.equalsIgnoreCase("ON_LIVE"))throw new IOException("IDN live is offline");
+                String status=data.optString("status",""); if(!status.isEmpty()&&!status.equalsIgnoreCase("LIVE")&&!status.equalsIgnoreCase("ON_LIVE"))throw new Offline("IDN live is offline");
                 String stream=data.optString("stream_url",data.optString("playback_url",""));
                 if(!stream.isEmpty()&&Rules.hls(stream)) return new Result(stream,data.optString("title",slug),ref);
             }
@@ -63,7 +64,7 @@ final class Resolver {
                     if(!room.optString("slug",slug).equals(slug))throw new IOException("IDN room mismatch");
                     String kind=room.optString("live_type","").toLowerCase(Locale.ROOT);
                     if(kind.matches(".*(premium|private|paid|ticket|plus|subscriber|exclusive|member|restricted).*")||room.optBoolean("is_private")||room.optBoolean("is_premium")||room.optBoolean("is_paid")||room.optBoolean("is_live_plus")||room.optBoolean("is_ticketed")||room.optBoolean("requires_authentication"))throw new IOException("This IDN room requires authorized access; public recording only");
-                    String status=room.optString("status",""); if(!status.isEmpty()&&!status.equalsIgnoreCase("LIVE")&&!status.equalsIgnoreCase("ON_LIVE"))throw new IOException("IDN live is offline");
+                    String status=room.optString("status",""); if(!status.isEmpty()&&!status.equalsIgnoreCase("LIVE")&&!status.equalsIgnoreCase("ON_LIVE"))throw new Offline("IDN live is offline");
                     String s=room.optString("stream_url",room.optString("playback_url","")); if(!s.isEmpty()&&Rules.hls(s))return new Result(s,room.optString("title",slug),ref);
                     // Search only the exact matched public room metadata, not arbitrary page URLs.
                     if(kind.equals("personal")||kind.equals("public")||kind.equals("normal")||kind.equals("free")){
@@ -79,7 +80,7 @@ final class Resolver {
             String key=URLEncoder.encode(slug,StandardCharsets.UTF_8.name());
             JSONObject room=new JSONObject(get(ref+"api/room/status?room_url_key="+key,link,null,1024*1024).text());
             int rid=room.optInt("room_id",0); if(rid<=0) throw new IOException("SHOWROOM room not found");
-            if(room.has("is_live")&&!room.optBoolean("is_live"))throw new IOException("SHOWROOM room is offline");
+            if(room.has("is_live")&&!room.optBoolean("is_live"))throw new Offline("SHOWROOM room is offline");
             JSONArray list=new JSONObject(get(ref+"api/live/streaming_url?room_id="+rid,link,null,1024*1024).text()).optJSONArray("streaming_url_list");
             JSONObject best=null; if(list!=null) for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item==null||!item.optString("type").matches("hls|hls_all"))continue;if(best==null||item.optDouble("quality",0)>best.optDouble("quality",0))best=item;}
             if(best!=null&&Rules.hls(best.optString("url")))return new Result(best.optString("url"),slug,ref);
